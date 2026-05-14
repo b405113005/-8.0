@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>藥品辨識助手 - AI 用藥資訊</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>藥品辨識助手</h1>
+            <p class="subtitle">拍下藥袋、藥盒或藥丸，整理重要用藥資訊</p>
+        </header>
+
+        <main class="main-content">
+            <div id="camera-container" class="camera-container">
+                <video id="webcam" autoplay playsinline muted></video>
+                <img id="photo-preview" class="photo-preview hidden" alt="medicine photo preview">
+                <div id="scanner-line" class="scanner-line"></div>
+                <div id="loading-overlay" class="overlay hidden">
+                    <div class="spinner"></div>
+                    <p>正在辨識中...</p>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button id="scan-btn" class="big-btn primary-btn">
+                    <span class="btn-icon" aria-hidden="true">&#x1F4F7;</span>
+                    <span class="btn-text">拍照</span>
+                </button>
+                <label for="upload-input" class="big-btn upload-btn">
+                    <span class="btn-icon" aria-hidden="true">&#x1F5BC;&#xFE0F;</span>
+                    <span class="btn-text">選擇照片</span>
+                </label>
+                <input id="upload-input" class="file-input" type="file" accept="image/*">
+                <button id="analyze-btn" class="big-btn primary-btn hidden">
+                    <span class="btn-icon" aria-hidden="true">&#x1F50D;</span>
+                    <span class="btn-text">確認辨識</span>
+                </button>
+                <button id="retake-btn" class="big-btn neutral-btn hidden">
+                    <span class="btn-icon" aria-hidden="true">&#x1F504;</span>
+                    <span class="btn-text">重新拍攝</span>
+                </button>
+                <button id="replay-btn" class="big-btn secondary-btn hidden">
+                    <span class="btn-icon" aria-hidden="true">&#x1F50A;</span>
+                    <span class="btn-text">重播語音說明</span>
+                </button>
+            </div>
+
+            <div id="result-card" class="result-card hidden">
+                <div class="card-header">
+                    <div>
+                        <h2 id="med-name">正在讀取...</h2>
+                        <p id="med-confidence" class="confidence-text">信心程度：尚未辨識</p>
+                    </div>
+                    <span id="med-category" class="tag">分類</span>
+                </div>
+                <div class="card-content">
+                    <div class="info-section instruction-highlight">
+                        <h3>建議用法</h3>
+                        <p id="med-instructions">--</p>
+                    </div>
+                    <div class="info-section">
+                        <h3>常見劑量資訊</h3>
+                        <p id="med-dosage">--</p>
+                    </div>
+                    <div class="info-section warning-box">
+                        <h3>注意事項</h3>
+                        <p id="med-warnings">--</p>
+                    </div>
+                    <div class="info-section safety-note">
+                        <h3>安全提醒</h3>
+                        <p id="med-safety-note">辨識結果僅供參考，實際用藥請依藥袋、醫師或藥師指示。</p>
+                    </div>
+                    <div id="med-source" class="source-note hidden"></div>
+                </div>
+            </div>
+
+            <div id="chat-container" class="result-card hidden">
+                <div class="chat-panel-header">
+                    <h3>用藥追問</h3>
+                    <p>可以問：這個藥飯前還飯後吃？或忘記吃一次怎麼辦？</p>
+                </div>
+                <div id="chat-history" class="chat-history"></div>
+                <div class="chat-input-area">
+                    <button id="mic-btn" class="mic-btn" title="voice input">麥</button>
+                    <input type="text" id="chat-input" placeholder="輸入你的用藥問題..." />
+                    <button id="send-btn" class="send-btn">送出</button>
+                </div>
+            </div>
+
+            <div id="error-card" class="result-card error-card hidden">
+                <div class="card-header error-header">
+                    <h2>辨識失敗</h2>
+                </div>
+                <div class="card-content">
+                    <p class="error-msg">目前無法確認照片中的藥品。</p>
+                    <p class="error-sub">請重新拍攝清楚的藥盒、藥袋標籤或藥丸正面。</p>
+                </div>
+            </div>
+        </main>
+
+        <div class="settings-panel">
+            <h3>AI 設定</h3>
+            <p>測試階段請輸入你的 Google Gemini API Key。正式分享時建議改成後端保存。</p>
+            <input type="password" id="api-key-input" placeholder="Gemini API Key..." value="" />
+            <button id="save-key-btn" class="small-btn">儲存 API Key</button>
+            <p id="api-status" class="model-status">尚未設定 API Key，無法使用 AI 辨識。</p>
+        </div>
+
+        <section class="settings-panel reminder-panel">
+            <h3>語音朗讀與用藥提醒</h3>
+
+            <div class="reminder-form">
+                <input type="text" id="reminder-name" placeholder="藥名，例如普拿疼">
+                <input type="time" id="reminder-time">
+                <button id="add-reminder-btn" class="small-btn">新增提醒</button>
+            </div>
+            <p class="helper-text">提醒會存在這台裝置的瀏覽器。頁面開著時可以跳出通知。</p>
+            <div id="reminder-list" class="reminder-list"></div>
+        </section>
+
+        <footer class="app-footer">
+            <p>2026 AI 藥品辨識助手，結果僅供參考。</p>
+        </footer>
+
+        <div id="reminder-alert" class="reminder-alert hidden">
+            <div>
+                <strong id="reminder-alert-title">用藥提醒</strong>
+                <p id="reminder-alert-body">該用藥了</p>
+            </div>
+            <button id="dismiss-reminder-btn" class="dismiss-reminder-btn">知道了</button>
+        </div>
+    </div>
+
+    <script src="app.js?v=19"></script>
+</body>
+</html>
